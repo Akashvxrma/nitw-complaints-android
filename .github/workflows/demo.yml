@@ -66,6 +66,7 @@ jobs:
           "$adb" shell wm size 720x1600
           "$adb" shell wm density 280
           "$adb" shell settings put global window_animation_scale 0
+          "$adb" shell cmd alarm set-timezone Asia/Kolkata
           "$adb" reverse tcp:8787 tcp:8787
           "$adb" install "$RUNNER_TEMP/app/app-debug.apk"
       - run: demo/run.sh android "$RUNNER_TEMP/out"

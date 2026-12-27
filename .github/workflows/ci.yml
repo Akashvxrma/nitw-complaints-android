@@ -41,6 +41,7 @@ jobs:
       VITE_NATIVE: 'true'
       # `adb reverse tcp:8787 tcp:8787` brings the computer's API here, on an emulator and on a phone over USB alike.
       VITE_API_URL: http://localhost:8787
+      VITE_PUBLIC_WEB_URL: http://localhost:5173 # the website that `pnpm demo` opens; shared links lead there
       VITE_DEV_SIGN_IN: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
