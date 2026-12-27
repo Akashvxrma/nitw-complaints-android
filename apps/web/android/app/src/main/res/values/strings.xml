@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hostel Complaints</string>
+    <string name="title_activity_main">Hostel Complaints</string>
+    <string name="package_name">io.github.akashvxrma.nitwcomplaints</string>
+    <string name="custom_url_scheme">io.github.akashvxrma.nitwcomplaints</string>
+</resources>
