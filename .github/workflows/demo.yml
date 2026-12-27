@@ -53,7 +53,7 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           adb="$ANDROID_HOME/platform-tools/adb"
           "$adb" start-server
-          nohup "$ANDROID_HOME/emulator/emulator" -avd demo -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd demo -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           for _ in $(seq 150); do
             [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && booted=1 && break
@@ -67,10 +67,18 @@ jobs:
           # A smaller screen of the same shape: software drawing keeps up with it.
           "$adb" shell wm size 720x1600
           "$adb" shell wm density 280
-          "$adb" shell settings put global window_animation_scale 0
+          "$adb" shell settings put global hide_error_dialogs 1 # "System UI isn't responding" on a slow runner
+          for scale in window transition; do "$adb" shell settings put global "${scale}_animation_scale" 0; done
           "$adb" shell cmd alarm set-timezone Asia/Kolkata
           "$adb" reverse tcp:8787 tcp:8787
           "$adb" install "$RUNNER_TEMP/app/app-debug.apk"
+          # Android goes on setting itself up long after it says it has started.
+          for _ in $(seq 24); do
+            load=$("$adb" shell cat /proc/loadavg | cut -d. -f1)
+            [ "$load" -lt 3 ] && break
+            sleep 10
+          done
+          "$adb" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
       - run: demo/run.sh android "$RUNNER_TEMP/out"
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
