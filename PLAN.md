@@ -25,3 +25,18 @@ In a browser every one of these falls back to the original web behaviour.
 3. Android project: identity, icons, permissions, backups and network rules.
 4. CI: checks, then a debug build.
 5. On-device pass, then release signing.
+
+## Status
+
+Steps 1 to 4 are done: the debug and the unsigned release app build in CI. The app has not been run on a phone, emulator or simulator yet.
+
+To check on a device (step 5):
+
+- sign in, close the app fully, reopen: still signed in
+- report with photo and video, faces blurred, sent after being offline
+- evidence photos and videos open in a report
+- 3D building, QR scanning, sharing a link, saving a tag and the CSV
+- a `nitwcomplaints://i/<id>` link opens the report; Back closes what is open first
+- nothing hidden under the clock, camera cut-out or keyboard; light and dark themes
+
+Before real users: a hosted https API, Google client ids, a signing key, and `localhost` added to the Turnstile widget's hostnames.
