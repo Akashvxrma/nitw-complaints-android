@@ -13,7 +13,7 @@ It is the web client of [nitw-complaints-app](https://github.com/Akashvxrma/nitw
 
 ## Run it locally
 
-You need Node 22.12+, pnpm (the version in `package.json`), JDK 21, and Android Studio with the Android 37 SDK.
+You need Node 24+, pnpm (the version in `package.json`), JDK 21, and Android Studio with the Android 37 SDK.
 
 1. Install the packages, then start the local API with sample data. Leave it running.
 

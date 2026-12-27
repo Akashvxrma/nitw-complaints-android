@@ -4,7 +4,7 @@ This repository is for the Android app. Changes to the API, the database or the 
 
 ## Local setup
 
-Needs Node 22.12+ and pnpm (the version in `package.json`).
+Needs Node 24+ and pnpm (the version in `package.json`).
 
 ```bash
 pnpm install
