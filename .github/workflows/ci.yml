@@ -39,8 +39,8 @@ jobs:
     timeout-minutes: 30
     env:
       VITE_NATIVE: 'true'
-      # 10.0.2.2 is the host computer as seen from the Android emulator.
-      VITE_API_URL: http://10.0.2.2:8787
+      # `adb reverse tcp:8787 tcp:8787` brings the computer's API here, on an emulator and on a phone over USB alike.
+      VITE_API_URL: http://localhost:8787
       VITE_DEV_SIGN_IN: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

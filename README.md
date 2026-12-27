@@ -22,20 +22,21 @@ You need Node 24+, pnpm (the version in `package.json`), JDK 21, and Android Stu
    pnpm demo
    ```
 
-2. In a second terminal, build the client and install the debug app on a running emulator:
+2. In a second terminal, build the client and install the debug app on a running emulator, or a phone on USB with USB debugging on:
 
    ```bash
    cd apps/web
-   VITE_NATIVE=true VITE_API_URL=http://10.0.2.2:8787 VITE_DEV_SIGN_IN=true pnpm build
+   VITE_NATIVE=true VITE_API_URL=http://localhost:8787 VITE_DEV_SIGN_IN=true pnpm build
    pnpm exec cap sync android
    cd android && ./gradlew installDebug
+   adb reverse tcp:8787 tcp:8787   # again after each reconnect
    ```
 
-`10.0.2.2` is your computer as the emulator sees it. For a phone on USB, forward the port with `adb reverse tcp:8787 tcp:8787` and build with `VITE_API_URL=http://localhost:8787`.
+`adb reverse` lets the phone or emulator reach the API on your computer as `localhost`.
 
 Run the build and `cap sync` again after every change to the client. Plain `http://` works only in debug builds.
 
-CI also builds a debug APK for the emulator address above. Download it from the run's artifacts; it is kept for 14 days.
+CI also builds a debug APK for the same address. Download it from the run's artifacts; it is kept for 14 days.
 
 ## Environment variables
 
