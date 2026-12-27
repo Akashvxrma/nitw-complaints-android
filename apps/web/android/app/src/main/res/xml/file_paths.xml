@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+<!-- What FileProvider may hand to other apps: camera captures and files written to the cache for sharing. -->
+<paths>
+    <external-files-path name="captures" path="Pictures/" />
+    <cache-path name="shared" path="." />
 </paths>
