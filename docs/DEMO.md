@@ -1,0 +1,47 @@
+# Showing the app
+
+Everything shown is made-up sample data. It is an unofficial student project, so say that first.
+
+## Running it live
+
+**On an Android phone by USB** (rehearse this once before the meeting)
+
+1. On the laptop, in this folder: `pnpm install`, then `pnpm demo`. Leave it running.
+2. On the phone, turn on Developer options and USB debugging, connect it, and accept the prompt.
+3. Install the APK from the [release](https://github.com/Akashvxrma/nitw-complaints-android/releases), then let the phone reach the laptop:
+
+   ```bash
+   adb install hostel-complaints-demo.apk
+   adb reverse tcp:8787 tcp:8787      # again after each reconnect
+   ```
+
+`adb` comes with Android Studio, or alone with `brew install --cask android-platform-tools`.
+
+**If anything fails, play the video.** The website is a second fallback: `pnpm demo` also opens it at http://localhost:5173. To start again
+with fresh data, stop it and run `pnpm demo:fresh`.
+
+## Five minutes
+
+| Minute | Show | Say |
+|---|---|---|
+| 0 | Sign-in page, "Student with a room" | Real users sign in with their NITW Google account. Others are refused |
+| 1 | Feed, then "Lift stops between floors" | Everyone in the hostel sees what is broken and how late the repair is |
+| 2 | Building, Floor 6 | Problems are pinned to the real floor and zone |
+| 2½ | Report: Power, photo, My room, send | Faces the phone finds are blurred before the photo leaves it, and the student checks the picture. It takes under a minute |
+| 4 | Menu, Sign out, "Repair staff": Acknowledge, Start work | Staff get one queue, most urgent first. Late work goes up: caretaker, warden, chief warden, dean |
+| 4½ | Metrics | The figures come from the same records, not from anyone's report |
+
+## Likely questions
+
+- **Can other students see my room?** No, only the floor. The people who must go there see the room.
+- **Can a report be anonymous?** Yes, except one about your own room. The sender's id is kept encrypted, and nobody can open it in the app. Who may, and how, is still to be decided with the institute.
+- **Is this for ragging or harassment?** No. Those must go to the anti-ragging committee and the Internal Complaints Committee.
+- **Is it ready for students?** Not yet. It needs what is listed below.
+
+## What we need to go live
+
+1. A server and an `https` address, and a decision on where the data may be kept.
+2. Permission to use NITW Google sign-in, and the client ids for it.
+3. A pilot hostel, and names and contacts for its caretaker, repair staff and warden.
+4. Agreed repair deadlines for each kind of problem.
+5. A Google Play developer account and a signing key.
