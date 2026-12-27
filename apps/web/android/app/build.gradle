@@ -48,6 +48,11 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
+    lint {
+        // Lint 9.4.1 crashes while writing this format (SarifReporter, index out of bounds). Errors still fail the build.
+        sarifReport = false
+        textReport = true
+    }
 }
 
 dependencies {

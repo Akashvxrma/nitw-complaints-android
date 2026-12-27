@@ -66,7 +66,7 @@ jobs:
         working-directory: apps/web
       # Only the app module: the plugins' own lint settings are not ours to satisfy.
       # The release build is unsigned here; it proves that minifying does not break the app's build.
-      - run: ./gradlew :app:assembleDebug :app:lintDebug :app:assembleRelease --stacktrace
+      - run: ./gradlew :app:assembleDebug :app:lintDebug :app:assembleRelease --continue --stacktrace
         working-directory: apps/web/android
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
