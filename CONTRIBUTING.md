@@ -8,11 +8,10 @@ Needs Node 24+ and pnpm (the version in `package.json`).
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local
 cp apps/api/.dev.vars.example apps/api/.dev.vars   # local placeholders only
 pnpm db:migrate:local
 pnpm db:seed
-pnpm dev                                           # API :8787, web :5173
+VITE_API_URL=http://localhost:8787 pnpm dev        # API :8787, web :5173
 ```
 
 That runs the client in a browser. To run it on Android, see [README.md](README.md).

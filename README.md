@@ -11,6 +11,21 @@ It is the web client of [nitw-complaints-app](https://github.com/Akashvxrma/nitw
 | `apps/api` | A pinned copy of the API, for its types and for running locally. It is never deployed from here |
 | `packages/shared` | Shared types and hostel data |
 
+[![CI](https://github.com/Akashvxrma/nitw-complaints-android/actions/workflows/ci.yml/badge.svg)](https://github.com/Akashvxrma/nitw-complaints-android/actions/workflows/ci.yml)
+
+**Status: demonstration.** It has run on an Android emulator only, not yet on a real phone, and there is no hosted API, so it is not ready for real users. See [Known limits](#known-limits).
+
+There is also an [iPhone app](https://github.com/Akashvxrma/nitw-complaints-ios). The website and the API are in [nitw-complaints-app](https://github.com/Akashvxrma/nitw-complaints-app).
+
+## What it does
+
+- **Report** a problem with a photo and its exact place. Faces the phone finds are blurred before the photo leaves it, and the sender checks the picture.
+- **Follow** it: everyone in the hostel sees what is broken, can upvote it, and sees how late the repair is.
+- **Look around** the hostel in 3D and open a floor to see its problems.
+- **Staff** get one queue, most urgent first. Late work goes up to the warden, then the chief warden.
+
+Ragging and harassment do not belong here. Those go to the anti-ragging committee and the Internal Complaints Committee.
+
 <!-- media -->
 ## See it
 
@@ -32,6 +47,15 @@ Recorded on an Android 16 emulator with made-up sample data. **[Presentation, 75
 
 [`demo/`](demo) is the walkthrough behind these pictures. Run the **Demo** workflow under Actions to repeat it on the newest build.
 <!-- /media -->
+
+## Try it without building
+
+Download the APK from the [releases](https://github.com/Akashvxrma/nitw-complaints-android/releases). It has sample accounts and needs the API running on your computer: follow step 1 below, then
+
+```bash
+adb install hostel-complaints-demo.apk
+adb reverse tcp:8787 tcp:8787
+```
 
 ## Run it locally
 
@@ -58,7 +82,7 @@ You need Node 24+, pnpm (the version in `package.json`), JDK 21, and Android Stu
 
 Run the build and `cap sync` again after every change to the client. Plain `http://` works only in debug builds.
 
-CI also builds a debug APK for the same address. Download it from the run's artifacts; it is kept for 14 days.
+CI also builds this debug APK on every push. It is kept for 14 days, and downloading it needs a GitHub account.
 
 ## Environment variables
 
@@ -103,6 +127,7 @@ The app opens `nitwcomplaints://` links, for example `nitwcomplaints://i/<id>` f
 
 - There is no hosted API yet, so the app works only against one you run yourself.
 - Google sign-in needs the OAuth clients described above.
-- The release build has not been tested on a device.
+- No build has been tested on a real phone. The camera, QR scanning, face blurring on a real photo and offline sending are unchecked.
+- There has been no independent security review.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) before changing anything.
+See [CONTRIBUTING.md](CONTRIBUTING.md) before changing anything, and [SECURITY.md](SECURITY.md) to report a vulnerability. Released under the [MIT License](LICENSE).
