@@ -17,7 +17,7 @@ Everything shown is made-up sample data. It is an unofficial student project, so
 
 `adb` comes with Android Studio, or alone with `brew install --cask android-platform-tools`.
 
-**If anything fails, play the video.** The website is a second fallback: `pnpm demo` also opens it at http://localhost:5173. To start again
+**If anything fails, play [the presentation](media/presentation.mp4)** (75 seconds, with captions) **or [the screen recording](media/demo.mp4).** The website is a second fallback: `pnpm demo` also opens it at http://localhost:5173. To start again
 with fresh data, stop it and run `pnpm demo:fresh`.
 
 ## Five minutes
@@ -28,7 +28,7 @@ with fresh data, stop it and run `pnpm demo:fresh`.
 | 1 | Feed, then "Lift stops between floors" | Everyone in the hostel sees what is broken and how late the repair is |
 | 2 | Building, Floor 6 | Problems are pinned to the real floor and zone |
 | 2½ | Report: Power, photo, My room, send | Faces the phone finds are blurred before the photo leaves it, and the student checks the picture. It takes under a minute |
-| 4 | Menu, Sign out, "Repair staff": Acknowledge, Start work | Staff get one queue, most urgent first. Late work goes up: caretaker, warden, chief warden, dean |
+| 4 | Menu, Sign out, "Repair staff": Acknowledge, Start work | Staff get one queue, most urgent first. Late work goes up by itself: to the warden, then the chief warden |
 | 4½ | Metrics | The figures come from the same records, not from anyone's report |
 
 ## Likely questions

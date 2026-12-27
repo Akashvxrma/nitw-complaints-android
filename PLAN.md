@@ -15,6 +15,7 @@ The web client runs inside a native project, so the feed, reports, 3D building, 
 | `share.ts` | `shareLink`, `saveFile`: the native share sheet, used for links, QR tags and CSV |
 | `google.ts` | `nativeGoogleIdToken()`: the native Google sign-in |
 | `shell.ts` | `startShell()`: Back button, incoming links, system bars, splash screen |
+| `BackdropPlugin.java` (Android only) | Colours the strip behind the clock to match the app's theme on WebView older than 140. Called from `lib/theme.tsx` |
 
 In a browser every one of these falls back to the original web behaviour.
 
@@ -28,15 +29,14 @@ In a browser every one of these falls back to the original web behaviour.
 
 ## Status
 
-Steps 1 to 4 are done: the debug and the unsigned release app build in CI. The app has not been run on a phone, emulator or simulator yet.
+Steps 1 to 4 are done. The walkthrough in `demo/` passes on an Android 16 emulator: sign-in kept after a restart, the 3D building,
+a report with a gallery photo and the face check, the staff queue, a `nitwcomplaints://` link, and the dark theme.
 
-To check on a device (step 5):
+Not checked, because it needs a real phone (step 5):
 
-- sign in, close the app fully, reopen: still signed in
-- report with photo and video, faces blurred, sent after being offline
-- evidence photos and videos open in a report
-- 3D building, QR scanning, sharing a link, saving a tag and the CSV
-- a `nitwcomplaints://i/<id>` link opens the report; Back closes what is open first
-- nothing hidden under the clock, camera cut-out or keyboard; light and dark themes
+- the camera and QR scanning, faces blurred in a real photo, and a video attached
+- a report sent after being offline, and the Back button
+- sending from the share sheet, saving a tag and the CSV
+- Google sign-in, which also needs the client ids
 
 Before real users: a hosted https API, Google client ids, a signing key, and `localhost` added to the Turnstile widget's hostnames.
