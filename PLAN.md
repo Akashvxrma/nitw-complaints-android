@@ -39,4 +39,12 @@ Not checked, because it needs a real phone (step 5):
 - sending from the share sheet, saving a tag and the CSV
 - Google sign-in, which also needs the client ids
 
-Before real users: a hosted https API, Google client ids, a signing key, and `localhost` added to the Turnstile widget's hostnames.
+Before real users:
+
+- a hosted https API, Google client ids, a signing key, and `localhost` added to the Turnstile widget's hostnames
+- the pass on a real phone above
+- on Google Play, a privacy policy address (`https://<website>/privacy`), the data safety form, an account the reviewer can sign in with, and, for a
+  personal account made after 13 November 2023, a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with 12 testers for 14 days
+
+Store checks the code already meets: deleting an account inside the app, a privacy page that opens signed out, and flagging, hiding and
+suspending for what people post.

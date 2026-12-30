@@ -22,6 +22,8 @@ There is also an [iPhone app](https://github.com/Akashvxrma/nitw-complaints-ios)
 - **Report** a problem with a photo and its exact place. Faces the phone finds are blurred before the photo leaves it, and the sender checks the picture.
 - **Follow** it: everyone in the hostel sees what is broken, can upvote it, and sees how late the repair is.
 - **Look around** the hostel in 3D and open a floor to see its problems.
+- **Call** the right office: the institute's published hostel, security and health contacts, and the national helplines.
+- **Leave**: anyone can delete their account inside the app.
 - **Staff** get one queue, most urgent first. Late work goes up to the warden, then the chief warden.
 
 Ragging and harassment do not belong here. Those go to the anti-ragging committee and the Internal Complaints Committee.
@@ -128,6 +130,7 @@ The app opens `nitwcomplaints://` links, for example `nitwcomplaints://i/<id>` f
 - There is no hosted API yet, so the app works only against one you run yourself.
 - Google sign-in needs the OAuth clients described above.
 - No build has been tested on a real phone. The camera, QR scanning, face blurring on a real photo and offline sending are unchecked.
+- The contacts come from public NITW pages ([sources](docs/contact-sources.md)). The offices have not confirmed them yet.
 - There has been no independent security review.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before changing anything, and [SECURITY.md](SECURITY.md) to report a vulnerability. Released under the [MIT License](LICENSE).
