@@ -1,11 +1,6 @@
 apply plugin: 'com.android.application'
 
-// Release signing. keystore.properties is untracked; without it the release build stays unsigned. See README.md.
-def keystoreFile = rootProject.file('keystore.properties')
-def keystore = new Properties()
-if (keystoreFile.exists()) {
-    keystoreFile.withInputStream { keystore.load(it) }
-}
+apply from: 'release.gradle'
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
@@ -20,8 +15,8 @@ android {
     defaultConfig {
         applicationId "io.github.akashvxrma.nitwcomplaints"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode project.ext.appVersionCode
+        versionName project.ext.appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -30,18 +25,18 @@ android {
         }
     }
     signingConfigs {
-        if (keystoreFile.exists()) {
+        if (project.ext.canSign) {
             release {
-                storeFile rootProject.file(keystore['storeFile'])
-                storePassword keystore['storePassword']
-                keyAlias keystore['keyAlias']
-                keyPassword keystore['keyPassword']
+                storeFile rootProject.file(project.ext.signing.storeFile)
+                storePassword project.ext.signing.storePassword
+                keyAlias project.ext.signing.keyAlias
+                keyPassword project.ext.signing.keyPassword
             }
         }
     }
     buildTypes {
         release {
-            if (keystoreFile.exists()) {
+            if (project.ext.canSign) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled true

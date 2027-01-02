@@ -1,0 +1,152 @@
+# Builds the app for real users: signed, for the live API, as a GitHub release. Settings: "Release" in README.md.
+# release.yml is the other one: it publishes the demonstration app.
+name: Release for users
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version such as 1.0.0, higher than the last one
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency: release-android
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      VERSION: ${{ inputs.version }}
+      APK: apps/web/android/app/build/outputs/apk/release/app-release.apk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the version and the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "Release from main only."
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || fail "The version must look like 1.2.3, with at most 99 in the last two places."
+          tags=$(gh release list --limit 1000 --exclude-pre-releases --exclude-drafts --json tagName --jq '.[].tagName')
+          last=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1 || true)
+          if [ -n "$last" ]; then
+            [ "$last" != "v$VERSION" ] && [ "$(printf '%s\n' "$last" "v$VERSION" | sort -V | tail -1)" = "v$VERSION" ] || fail "The last release is $last. Phones refuse an update that is not newer."
+          fi
+          passed=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq length)
+          [ "$passed" = 1 ] || fail "CI has not passed on this commit. Run CI on it first."
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Unpack the signing key and check it
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          missing=
+          for name in KEYSTORE ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_CERT_SHA256; do
+            [ -n "${!name}" ] || missing="$missing ${name/#KEYSTORE/ANDROID_KEYSTORE_BASE64}"
+          done
+          [ -z "$missing" ] || { echo "::error::Not set in the repository's Actions secrets and variables:$missing. See README.md."; exit 1; }
+          umask 077
+          base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/release.jks"
+          # A different key would make an app that nobody can install over the one they have.
+          found=$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" | awk '/SHA256:/ { print $2; exit }')
+          normal() { tr -d ': \n' <<< "$1" | tr '[:upper:]' '[:lower:]'; }
+          [ -n "$found" ] && [ "$(normal "$found")" = "$(normal "$ANDROID_CERT_SHA256")" ] || { echo "::error::The key's SHA-256 is not ANDROID_CERT_SHA256."; exit 1; }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Names every setting that is missing or wrong (build/native-build.ts). All of them are public.
+      - name: Build the web client
+        env:
+          VITE_NATIVE: 'true'
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_PUBLIC_WEB_URL: ${{ vars.VITE_PUBLIC_WEB_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
+        run: |
+          pnpm --filter @complaints/web run build
+          curl -fsS --max-time 30 --retry 2 "${VITE_API_URL%/}/ready" || { echo "::error::$VITE_API_URL/ready does not answer. The app would not work."; exit 1; }
+      - run: pnpm exec cap sync android
+        working-directory: apps/web
+      - name: Build the signed app
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: ./gradlew :app:assembleRelease "-PappVersion=$VERSION" --stacktrace
+        working-directory: apps/web/android
+      - name: Delete the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+      - name: Check the app
+        env:
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
+          certs=$("$tools/apksigner" verify --verbose --print-certs "$APK") || fail "The signature does not verify."
+          echo "$certs"
+          signer=$(grep -i 'certificate SHA-256 digest' <<< "$certs" | awk '{ print $NF }' | sort -u)
+          [ "$signer" = "$(tr -d ': \n' <<< "$ANDROID_CERT_SHA256" | tr '[:upper:]' '[:lower:]')" ] || fail "Signed with another key."
+          badging=$("$tools/aapt2" dump badging "$APK")
+          IFS=. read -r major minor patch <<< "$VERSION"
+          grep -qF "package: name='io.github.akashvxrma.nitwcomplaints' versionCode='$((major * 10000 + minor * 100 + patch))' versionName='$VERSION'" <<< "$badging" || fail "Wrong name or version."
+          ! grep -q '^application-debuggable' <<< "$badging" || fail "The app is debuggable."
+          unzip -p "$APK" assets/public/app-build.json | jq -e '.demo == false' > /dev/null || fail "This is a demonstration build."
+          mkdir out
+          cp "$APK" out/hostel-complaints.apk
+          (cd out && sha256sum hostel-complaints.apk | tee hostel-complaints.apk.sha256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-apk
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+      # Turns the shortened names in a crash report back into real ones.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r8-mapping
+          path: apps/web/android/app/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
+
+  # Apart from the build, so that no package's code runs where a release can be written.
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name release-apk --dir app
+          cd app
+          sha256sum -c hostel-complaints.apk.sha256
+          {
+            printf '%s\n' 'The Android app, signed. Android 8 or later. It is an unofficial student project and is not run or endorsed by the institute.' ''
+            printf '%s\n' 'Install it over an older version. Remove the demonstration app first: it was signed with another key.' ''
+            printf 'SHA-256: `%s`\n' "$(cut -d' ' -f1 hostel-complaints.apk.sha256)"
+          } > ../notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --latest --title "v$VERSION" --notes-file ../notes.md hostel-complaints.apk hostel-complaints.apk.sha256
