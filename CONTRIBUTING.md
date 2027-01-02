@@ -19,7 +19,7 @@ That runs the client in a browser. To run it on Android, see [README.md](README.
 ## Before a pull request
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm audit --prod
+pnpm typecheck && pnpm lint && pnpm test && VITE_API_URL= VITE_GOOGLE_CLIENT_ID=1-ci.apps.googleusercontent.com VITE_TURNSTILE_SITE_KEY=0xCI pnpm build && pnpm audit --prod
 ```
 
 CI runs the same checks, then builds and lints the debug app.

@@ -1,0 +1,49 @@
+// Version, signing and the last checks of a release build. See "Release" in README.md.
+// It uses nothing from Android, so it can be tried with plain Gradle.
+
+// -PappVersion=1.2.3 sets both numbers, so the one Android compares (versionCode) always rises with the one people see.
+def version = (findProperty('appVersion') ?: '0.1.0').toString()
+def parts = (version =~ /^(\d{1,3})\.(\d{1,2})\.(\d{1,2})$/)
+if (!parts.matches()) {
+    throw new GradleException("appVersion must look like 1.2.3, with at most 99 in the last two places. It is '$version'.")
+}
+ext.appVersionName = version
+ext.appVersionCode = parts.group(1).toInteger() * 10000 + parts.group(2).toInteger() * 100 + parts.group(3).toInteger()
+
+// From the environment (CI), otherwise from the untracked keystore.properties. Never a mix of the two.
+def file = rootProject.file('keystore.properties')
+def local = new Properties()
+if (file.exists()) {
+    file.withInputStream { local.load(it) }
+}
+def env = System.getenv()
+def fromEnv = ['ANDROID_KEYSTORE_FILE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'].any { env[it] }
+ext.signing = fromEnv
+    ? [storeFile: env.ANDROID_KEYSTORE_FILE, storePassword: env.ANDROID_KEYSTORE_PASSWORD, keyAlias: env.ANDROID_KEY_ALIAS, keyPassword: env.ANDROID_KEYSTORE_PASSWORD]
+    : [storeFile: local.storeFile, storePassword: local.storePassword, keyAlias: local.keyAlias, keyPassword: local.keyPassword ?: local.storePassword]
+// CI passes this to prove that shrinking works. What it makes is never signed, so it cannot be installed.
+def unsigned = findProperty('unsignedRelease') == 'true'
+ext.canSign = !unsigned && signing.values().every { it }
+def explicitVersion = hasProperty('appVersion')
+def storeFile = signing.storeFile ? rootProject.file(signing.storeFile) : null
+def missing = signing.findAll { !it.value }.keySet().join(', ')
+def signed = canSign
+def info = layout.projectDirectory.file('src/main/assets/public/app-build.json').asFile
+
+tasks.register('checkRelease') {
+    description = 'Stops a release build that could not be given to people.'
+    doLast {
+        if (unsigned) return
+        if (!signed) {
+            throw new GradleException("A release must be signed, and these are not set: $missing. Set ANDROID_KEYSTORE_FILE, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS, or write keystore.properties. See README.md.")
+        }
+        if (!storeFile.isFile()) throw new GradleException("There is no keystore at $storeFile.")
+        if (!explicitVersion) throw new GradleException('A release needs its version: -PappVersion=1.2.3, higher than the last one.')
+        if (!info.isFile()) throw new GradleException('The app holds no web client. Build it with VITE_NATIVE=true, then run cap sync android.')
+        if (new groovy.json.JsonSlurper().parse(info).demo != false) {
+            throw new GradleException('The web client inside is a demonstration build with sample accounts. Build it for the live API, then run cap sync android.')
+        }
+    }
+}
+// The first task of every release variant, so it stops before the long work.
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'checkRelease' }

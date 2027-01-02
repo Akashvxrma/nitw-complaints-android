@@ -15,6 +15,7 @@ The web client runs inside a native project, so the feed, reports, 3D building, 
 | `share.ts` | `shareLink`, `saveFile`: the native share sheet, used for links, QR tags and CSV |
 | `google.ts` | `nativeGoogleIdToken()`: the native Google sign-in |
 | `shell.ts` | `startShell()`: Back button, incoming links, system bars, splash screen |
+| `update.ts` | `announceUpdate()`: says so at start when the website's `/app.json` asks for a newer version than this one |
 | `BackdropPlugin.java` (Android only) | Colours the strip behind the clock to match the app's theme on WebView older than 140. Called from `lib/theme.tsx` |
 
 In a browser every one of these falls back to the original web behaviour.
@@ -41,7 +42,8 @@ Not checked, because it needs a real phone (step 5):
 
 Before real users:
 
-- a hosted https API, Google client ids, a signing key, and `localhost` added to the Turnstile widget's hostnames
+- a hosted https API, Google client ids, a signing key, and `localhost` added to the Turnstile widget's hostnames. The **Release for users**
+  workflow builds, signs, checks and publishes the app from them; see "Release" in the README
 - the pass on a real phone above
 - on Google Play, a privacy policy address (`https://<website>/privacy`), the data safety form, an account the reviewer can sign in with, and, for a
   personal account made after 13 November 2023, a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with 12 testers for 14 days

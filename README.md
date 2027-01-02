@@ -93,33 +93,72 @@ They are read when the client is built and end up inside the app, so none of the
 | Variable | Value |
 |---|---|
 | `VITE_NATIVE` | Always `true` for the app. Adds the content security policy and leaves out the service worker |
-| `VITE_API_URL` | Address of the API. Always set it. Release builds need `https://` |
+| `VITE_API_URL` | Address of the API, without a path. Always set it. Release builds need `https://` |
 | `VITE_GOOGLE_CLIENT_ID` | The **web** OAuth client ID, not the Android one |
-| `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key |
-| `VITE_PUBLIC_WEB_URL` | Address of the website, used in shared links and QR tags |
+| `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key. Its widget must list `localhost`, the app's own address inside the phone |
+| `VITE_PUBLIC_WEB_URL` | `https://` address of the website, used in shared links, QR tags and the check for a newer version |
+| `VITE_CONTACT_EMAIL` | Who answers questions about personal data, shown on Privacy and Help. Optional |
 | `VITE_DEV_SIGN_IN` | `true` shows the sample accounts. Debug builds only; never set it for a release |
+
+Without `VITE_DEV_SIGN_IN=true` the build is for real users, and it stops with a list if any of the others is missing or wrong.
 
 ## Google sign-in
 
 In one Google Cloud project, create:
 
 1. A web OAuth client. Its ID is `VITE_GOOGLE_CLIENT_ID`, and the API must accept the same ID.
-2. An Android OAuth client for the package `io.github.akashvxrma.nitwcomplaints`, with the SHA-1 of the key that signs the app. `./gradlew signingReport` prints it. Each signing key needs its own client: your debug key, your release key and, on Google Play, the Play App Signing key.
+2. An Android OAuth client for the package `io.github.akashvxrma.nitwcomplaints`, with the SHA-1 of the key that signs the app. `./gradlew signingReport` prints it. Each signing key needs its own client: your debug key and your release key.
 
 CI makes a new debug key on every run, so Google sign-in does not work in its APK.
 
-## Release signing
+## Release
 
-Create a keystore once, keep it outside the repository, and back it up. Then create `apps/web/android/keystore.properties`:
+The app is given out as an APK from this repository's releases, not through Google Play. The **Release for users** workflow builds it,
+signs it, checks the signature and version, and publishes `hostel-complaints.apk` with its SHA-256. The newest one is always at
+`https://github.com/Akashvxrma/nitw-complaints-android/releases/latest/download/hostel-complaints.apk`.
 
-```properties
-storeFile=/absolute/path/to/release.jks
-storePassword=...
-keyAlias=...
-keyPassword=...
+Once, before the first release:
+
+1. Make the signing key. It asks for a password; the key uses the same one.
+
+   ```bash
+   keytool -genkeypair -v -keystore ~/hostel-complaints-release.jks -storetype PKCS12 -alias hostel -keyalg RSA -keysize 4096 -validity 10950
+   keytool -list -v -keystore ~/hostel-complaints-release.jks -alias hostel   # shows its SHA-1 and SHA-256
+   ```
+
+   **Keep two copies of the file and the password outside the repository.** Phones accept an update only from the same key. If it is lost,
+   everyone must remove the app and install a new one.
+2. Create the Android OAuth client with that SHA-1 (see Google sign-in), and add `localhost` to the Turnstile widget's hostnames.
+3. On GitHub, under **Settings → Secrets and variables → Actions**:
+
+   | Secret | Value |
+   |---|---|
+   | `ANDROID_KEYSTORE_BASE64` | Output of `base64 -i ~/hostel-complaints-release.jks` (on Linux `base64 -w0 <file>`) |
+   | `ANDROID_KEYSTORE_PASSWORD` | The password |
+   | `ANDROID_KEY_ALIAS` | `hostel` |
+
+   | Variable | Value |
+   |---|---|
+   | `ANDROID_CERT_SHA256` | The SHA-256 from step 1. Another key stops the release |
+   | `VITE_API_URL`, `VITE_PUBLIC_WEB_URL`, `VITE_GOOGLE_CLIENT_ID`, `VITE_TURNSTILE_SITE_KEY`, `VITE_CONTACT_EMAIL` | As above |
+
+For each release: wait for CI on `main`, then run **Release for users** with a version higher than the last, such as `1.0.0`. Android compares
+`versionCode`, which is made from it (`1.2.3` is 10203).
+
+To build one on your own computer, set the `VITE_` variables and `VITE_NATIVE=true`, run `pnpm build` and `pnpm exec cap sync android`, then
+`./gradlew assembleRelease -PappVersion=1.0.0`. The key comes from `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD` and
+`ANDROID_KEY_ALIAS`, or from `apps/web/android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`), which git ignores.
+
+### Old versions
+
+Nothing updates the app by itself, so old versions stay in use. The API must go on accepting what they send: add fields, never remove or
+rename them. When that is not possible, publish the new app first, then put the oldest version that still works in the website's `/app.json`:
+
+```json
+{ "android": { "minimum": "1.1.0", "url": "https://github.com/Akashvxrma/nitw-complaints-android/releases/latest/download/hostel-complaints.apk" } }
 ```
 
-Git ignores this file and all keystores. Build with `./gradlew bundleRelease` for Google Play or `./gradlew assembleRelease` for an APK. Without `keystore.properties` the release build is unsigned and cannot be installed. Raise `versionCode` in `app/build.gradle` for every release.
+An older app then says at start that it needs the new one. It is a notice and blocks nothing; the API still decides what it accepts.
 
 ## Links
 
